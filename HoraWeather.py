@@ -71,6 +71,50 @@ if coordenadas:
 else:
     print("Cidade não encontrada no banco de dados!")
 
+print("\n📅 Buscando previsão para 5 dias...")
+forecast_url = (
+    f"https://api.openweathermap.org/data/2.5/forecast"
+    f"?lat={latitude}&lon={longitude}&appid={API_KEY}&units=metric&lang=pt_br"
+)
+dados_forecast = requests.get(forecast_url).json()
+
+if 'list' in dados_forecast:
+    print("\n Previsão — Próximos 5 dias (meio-dia):\n")
+    print(f"  {'Data':<12} {'Hora':<8} {'Temp':>6}  {'Condição'}")
+    print("  " + "-" * 50)
+
+    dias_vistos = set()
+
+    for item in dados_forecast['list']:
+        dt_txt   = item['dt_txt']                    # ex: "2025-04-10 12:00:00"
+        data_str = dt_txt.split(" ")[0]              # "2025-04-10"
+        hora_str = dt_txt.split(" ")[1][:5]          # "12:00"
+
+        # Pega apenas uma entrada por dia (preferencialmente ao meio-dia)
+        if hora_str == "12:00" and data_str not in dias_vistos:
+            dias_vistos.add(data_str)
+
+            temp     = item['main']['temp']
+            condicao = item['weather'][0]['description'].title()
+
+            # Formata a data para exibição (ex: "Qui 10/04")
+            dt_obj   = datetime.strptime(data_str, "%Y-%m-%d")
+            data_fmt = dt_obj.strftime("%a %d/%m").title()
+
+            print(f"  {data_fmt:<12} {hora_str:<8} {temp:>5.1f}°C  {condicao}")
+
+        if len(dias_vistos) == 5:
+            break
+else:
+    print("Erro ao buscar previsão!")
+
+print("\n" + "--" * 40)
+resposta = input(" Nova busca? (s/n): ")
+if resposta.lower() == 's':
+    with open(__file__, encoding='utf-8') as f:
+        exec(f.read())
+else:
+    print(" Obrigado por usar o HoraWeather, até a próxima!")
 print("\n" + "--" * 70)
 resposta = input(" Nova busca? (s/n): ")
 if resposta.lower() == 's':
